@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import * as db from '@/lib/meetings-db';
 import type { MeetingInput, SacramentMeeting, SpeakerItem } from '@/lib/types';
+import { AuthError } from 'next-auth';
+import { auth, signIn } from '@/auth';
 
 // ---------- Types shared with the form ----------
 
@@ -149,10 +151,20 @@ function toMeetingInput(data: MeetingFormData): MeetingInput {
 
 // ---------- Server Actions ----------
 
+// Only a signed-in bishopric member may change meetings.
+async function requireBishopric() {
+    const session = await auth();
+    if (!session?.user) {
+        throw new Error('You must be signed in to change meetings.');
+    }
+}
+// Create meeting
 export async function createMeeting(
     prevState: MeetingFormState,
     formData: FormData
 ): Promise<MeetingFormState> {
+    // 0. Only a signed-in bishopric member may continue
+    await requireBishopric();
     // 1. Check the raw form values against the schema
     const values = readMeetingForm(formData);
     const parsed = MeetingFormSchema.safeParse(values);
@@ -179,11 +191,15 @@ export async function createMeeting(
     redirect('/meetings');
 }
 
+// Update meeting
 export async function updateMeeting(
     id: number,
     prevState: MeetingFormState,
     formData: FormData
 ): Promise<MeetingFormState> {
+    // 0. Only a signed-in bishopric member may continue
+    await requireBishopric();
+
     // 1. Check the raw form values against the schema
     const values = readMeetingForm(formData);
     const parsed = MeetingFormSchema.safeParse(values);
@@ -216,7 +232,11 @@ export async function updateMeeting(
     redirect('/meetings');
 }
 
+// Delete meeting
 export async function deleteMeeting(id: number) {
+    // 0. Only a signed-in bishopric member may continue
+    await requireBishopric();
+
     // 1. Remove ONLY this meeting (only the database call goes inside try)
     try {
         await db.deleteMeeting(id);
@@ -227,4 +247,25 @@ export async function deleteMeeting(id: number) {
 
     // 2. Refresh the list; no redirect, because the user is already on /meetings
     revalidatePath('/meetings', 'layout');
+}
+
+// ---------- Sign in ----------
+
+export async function authenticate(
+    prevState: string | undefined,
+    formData: FormData,
+) {
+    try {
+        await signIn('credentials', formData);
+    } catch (error) {
+        if (error instanceof AuthError) {
+            switch (error.type) {
+                case 'CredentialsSignin':
+                    return 'Invalid email or password.';
+                default:
+                    return 'Something went wrong.';
+            }
+        }
+        throw error; // re-throw so the success redirect still works
+    }
 }
