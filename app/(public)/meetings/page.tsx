@@ -8,6 +8,7 @@ import { getFilteredMeetings, getMeetingsTotalPages } from '@/lib/meetings-db';
 
 export const metadata: Metadata = {
     title: 'All Meetings',
+    description: 'Browse and search past and upcoming sacrament meetings for the Burnham 2nd Ward.',
 };
 
 export default async function MeetingsPage(props: PageProps<'/meetings'>) {

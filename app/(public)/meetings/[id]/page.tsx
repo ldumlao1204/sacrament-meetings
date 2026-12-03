@@ -15,8 +15,14 @@ export async function generateMetadata({ params }: PageProps<'/meetings/[id]'>):
     const { id } = await params;
     const meeting = /^\d+$/.test(id) ? await getMeetingById(Number(id)) : null;
 
+    if (!meeting) {
+        return { title: 'Meeting Not Found' };
+    }
+
+    const date = formatMeetingDate(meeting.date);
     return {
-        title: meeting ? formatMeetingDate(meeting.date) : 'Meeting Not Found',
+        title: date,
+        description: `Sacrament meeting program for ${date}: hymns, prayers, and speakers.`,
     };
 }
 

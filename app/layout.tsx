@@ -25,6 +25,7 @@ export const metadata: Metadata = {
     template: '%s | Sacrament Meeting Planner'
   },
   description: 'Plan, review and print sacrament meeting programs.',
+  metadataBase: new URL('https://sacrament-meetings-one-fawn.vercel.app'),
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
